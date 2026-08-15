@@ -1,0 +1,350 @@
+<p-card>
+  <ng-template pTemplate="header">
+    <div class="flex justify-content-between align-items-center p-4">
+      <div>
+        <h2 class="m-0 flex align-items-center gap-2">
+          <i class="pi pi-chart-line text-primary"></i>
+          Gestion des Expérimentations
+        </h2>
+        <p class="text-500 mt-1 mb-0">Résultats des entraînements de modèles sur les datasets</p>
+      </div>
+      <p-button
+        label="Nouvelle Expérimentation"
+        icon="pi pi-plus"
+        (onClick)="openNewDialog()"
+        styleClass="p-button-success">
+      </p-button>
+    </div>
+  </ng-template>
+
+  <p-table
+    #dt
+    [value]="experimentations"
+    [loading]="loading"
+    [paginator]="true"
+    [rows]="10"
+    [rowsPerPageOptions]="[5, 10, 20, 50]"
+    [globalFilterFields]="['datasetNom', 'modeleNom']"
+    responsiveLayout="scroll"
+    styleClass="p-datatable-striped p-datatable-gridlines"
+    currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} expérimentations"
+    [showCurrentPageReport]="true">
+
+    <ng-template pTemplate="caption">
+      <div class="flex justify-content-between align-items-center">
+        <span class="text-lg font-semibold">Liste des expérimentations ({{ experimentations.length }})</span>
+        <span class="p-input-icon-left">
+          <i class="pi pi-search"></i>
+          <input
+            pInputText
+            type="text"
+            placeholder="Recherche globale..."
+            (input)="dt.filterGlobal($any($event.target).value, 'contains')"
+            class="w-20rem" />
+        </span>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="header">
+      <tr>
+        <th pSortableColumn="id" style="width: 5rem">
+          ID <p-sortIcon field="id"></p-sortIcon>
+        </th>
+        <th pSortableColumn="datasetNom">
+          Dataset <p-sortIcon field="datasetNom"></p-sortIcon>
+        </th>
+        <th pSortableColumn="modeleNom">
+          Modèle ML <p-sortIcon field="modeleNom"></p-sortIcon>
+        </th>
+        <th pSortableColumn="accuracy" style="width: 14rem">
+          Accuracy <p-sortIcon field="accuracy"></p-sortIcon>
+        </th>
+        <th pSortableColumn="f1Score" style="width: 14rem">
+          F1-Score <p-sortIcon field="f1Score"></p-sortIcon>
+        </th>
+        <th pSortableColumn="dureeEntrainement" style="width: 10rem">
+          Durée <p-sortIcon field="dureeEntrainement"></p-sortIcon>
+        </th>
+        <th pSortableColumn="dateExecution" style="width: 12rem">
+          Date exécution <p-sortIcon field="dateExecution"></p-sortIcon>
+        </th>
+        <th style="width: 10rem">Actions</th>
+      </tr>
+      <tr>
+        <th></th>
+        <th>
+          <input pInputText type="text" (input)="dt.filter($any($event.target).value, 'datasetNom', 'contains')" placeholder="Filtrer..." class="p-column-filter w-full">
+        </th>
+        <th>
+          <input pInputText type="text" (input)="dt.filter($any($event.target).value, 'modeleNom', 'contains')" placeholder="Filtrer..." class="p-column-filter w-full">
+        </th>
+        <th></th>
+        <th></th>
+        <th></th>
+        <th></th>
+        <th></th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-exp>
+      <tr>
+        <td><span class="font-semibold">{{ exp.id }}</span></td>
+        <td>
+          <div class="flex align-items-center gap-2">
+            <i class="pi pi-database text-500"></i>
+            <span class="font-medium">{{ exp.datasetNom }}</span>
+          </div>
+        </td>
+        <td>
+          <div class="flex align-items-center gap-2">
+            <i class="pi pi-cog text-500"></i>
+            <span class="font-medium">{{ exp.modeleNom }}</span>
+          </div>
+        </td>
+        <td>
+          <div class="flex align-items-center gap-2">
+            <div class="flex-1">
+              <p-progressBar
+                [value]="exp.accuracy * 100"
+                [style]="{ height: '8px' }"
+                [color]="getMetricColor(exp.accuracy)"
+                [showValue]="false">
+              </p-progressBar>
+            </div>
+            <p-tag
+              [value]="(exp.accuracy * 100 | number:'1.1-1') + '%'"
+              [severity]="getMetricSeverity(exp.accuracy)">
+            </p-tag>
+          </div>
+        </td>
+        <td>
+          <div class="flex align-items-center gap-2">
+            <div class="flex-1">
+              <p-progressBar
+                [value]="exp.f1Score * 100"
+                [style]="{ height: '8px' }"
+                [color]="getMetricColor(exp.f1Score)"
+                [showValue]="false">
+              </p-progressBar>
+            </div>
+            <p-tag
+              [value]="(exp.f1Score * 100 | number:'1.1-1') + '%'"
+              [severity]="getMetricSeverity(exp.f1Score)">
+            </p-tag>
+          </div>
+        </td>
+        <td>
+          <span class="text-500">
+            <i class="pi pi-clock mr-1"></i>
+            {{ formatDuree(exp.dureeEntrainement) }}
+          </span>
+        </td>
+        <td>{{ exp.dateExecution | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td>
+          <div class="flex gap-2">
+            <button
+              pButton
+              pRipple
+              icon="pi pi-pencil"
+              class="p-button-rounded p-button-text p-button-info"
+              pTooltip="Modifier"
+              (click)="openEditDialog(exp)">
+            </button>
+            <button
+              pButton
+              pRipple
+              icon="pi pi-trash"
+              class="p-button-rounded p-button-text p-button-danger"
+              pTooltip="Supprimer"
+              (click)="confirmDelete(exp)">
+            </button>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="8" class="text-center p-4">
+          <div class="flex flex-column align-items-center gap-2">
+            <i class="pi pi-inbox text-4xl text-400"></i>
+            <span class="text-500">Aucune expérimentation trouvée</span>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-card>
+
+<!-- Dialog Création / Édition -->
+<p-dialog
+  [(visible)]="dialogVisible"
+  [header]="isEditMode ? 'Modifier l\'Expérimentation' : 'Nouvelle Expérimentation'"
+  [modal]="true"
+  [style]="{ width: '650px' }"
+  [draggable]="false"
+  [resizable]="false"
+  (onHide)="hideDialog()">
+
+  <form [formGroup]="expForm" class="flex flex-column gap-3 pt-3">
+
+    <div class="grid">
+      <div class="col-6">
+        <label for="datasetId" class="font-semibold block mb-2">
+          Dataset <span class="text-red-500">*</span>
+        </label>
+        <p-dropdown
+          id="datasetId"
+          formControlName="datasetId"
+          [options]="datasets"
+          optionLabel="nom"
+          optionValue="id"
+          placeholder="Sélectionner un dataset"
+          [showClear]="true"
+          [filter]="true"
+          filterBy="nom"
+          styleClass="w-full">
+          <ng-template pTemplate="selectedItem" let-selected>
+            <div class="flex align-items-center gap-2" *ngIf="selected">
+              <i class="pi pi-database"></i>
+              <span>{{ selected.nom }}</span>
+            </div>
+          </ng-template>
+          <ng-template let-ds pTemplate="item">
+            <div class="flex align-items-center gap-2">
+              <i class="pi pi-database text-500"></i>
+              <div>
+                <div class="font-medium">{{ ds.nom }}</div>
+                <small class="text-500">{{ ds.format }} — {{ ds.nombreObservations | number }} obs.</small>
+              </div>
+            </div>
+          </ng-template>
+        </p-dropdown>
+        <small class="p-error block mt-1" *ngIf="isFieldInvalid('datasetId')">
+          {{ getFieldError('datasetId') }}
+        </small>
+      </div>
+
+      <div class="col-6">
+        <label for="modeleId" class="font-semibold block mb-2">
+          Modèle ML <span class="text-red-500">*</span>
+        </label>
+        <p-dropdown
+          id="modeleId"
+          formControlName="modeleId"
+          [options]="modeles"
+          optionLabel="nom"
+          optionValue="id"
+          placeholder="Sélectionner un modèle"
+          [showClear]="true"
+          [filter]="true"
+          filterBy="nom"
+          styleClass="w-full">
+          <ng-template pTemplate="selectedItem" let-selected>
+            <div class="flex align-items-center gap-2" *ngIf="selected">
+              <i class="pi pi-cog"></i>
+              <span>{{ selected.nom }}</span>
+            </div>
+          </ng-template>
+          <ng-template let-m pTemplate="item">
+            <div class="flex align-items-center gap-2">
+              <i class="pi pi-cog text-500"></i>
+              <div>
+                <div class="font-medium">{{ m.nom }}</div>
+                <small class="text-500">{{ m.type }} — {{ m.algorithme }}</small>
+              </div>
+            </div>
+          </ng-template>
+        </p-dropdown>
+        <small class="p-error block mt-1" *ngIf="isFieldInvalid('modeleId')">
+          {{ getFieldError('modeleId') }}
+        </small>
+      </div>
+    </div>
+
+    <p-divider align="center">
+      <span class="text-500 text-sm">
+        <i class="pi pi-chart-bar mr-1"></i>
+        Métriques de performance
+      </span>
+    </p-divider>
+
+    <div class="grid">
+      <div class="col-6">
+        <label for="accuracy" class="font-semibold block mb-2">
+          Accuracy (0 à 1) <span class="text-red-500">*</span>
+        </label>
+        <p-inputNumber
+          id="accuracy"
+          formControlName="accuracy"
+          [min]="0"
+          [max]="1"
+          [minFractionDigits]="2"
+          [maxFractionDigits]="4"
+          [step]="0.01"
+          [showButtons]="true"
+          styleClass="w-full"
+          placeholder="Ex: 0.95">
+        </p-inputNumber>
+        <small class="p-error block mt-1" *ngIf="isFieldInvalid('accuracy')">
+          {{ getFieldError('accuracy') }}
+        </small>
+      </div>
+
+      <div class="col-6">
+        <label for="f1Score" class="font-semibold block mb-2">
+          F1-Score (0 à 1) <span class="text-red-500">*</span>
+        </label>
+        <p-inputNumber
+          id="f1Score"
+          formControlName="f1Score"
+          [min]="0"
+          [max]="1"
+          [minFractionDigits]="2"
+          [maxFractionDigits]="4"
+          [step]="0.01"
+          [showButtons]="true"
+          styleClass="w-full"
+          placeholder="Ex: 0.92">
+        </p-inputNumber>
+        <small class="p-error block mt-1" *ngIf="isFieldInvalid('f1Score')">
+          {{ getFieldError('f1Score') }}
+        </small>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="dureeEntrainement" class="font-semibold block mb-2">
+        Durée d'entraînement (secondes)
+      </label>
+      <p-inputNumber
+        id="dureeEntrainement"
+        formControlName="dureeEntrainement"
+        [min]="0"
+        [showButtons]="true"
+        styleClass="w-full"
+        placeholder="Ex: 1250">
+      </p-inputNumber>
+      <small class="p-error block mt-1" *ngIf="isFieldInvalid('dureeEntrainement')">
+        {{ getFieldError('dureeEntrainement') }}
+      </small>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      label="Annuler"
+      icon="pi pi-times"
+      class="p-button-text"
+      (click)="hideDialog()">
+    </button>
+    <button
+      pButton
+      [label]="isEditMode ? 'Modifier' : 'Créer'"
+      icon="pi pi-check"
+      class="p-button-success"
+      (click)="saveExperimentation()">
+    </button>
+  </ng-template>
+</p-dialog>

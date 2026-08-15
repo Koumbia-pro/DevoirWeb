@@ -1,0 +1,247 @@
+<p-card>
+  <ng-template pTemplate="header">
+    <div class="flex justify-content-between align-items-center p-4">
+      <div>
+        <h2 class="m-0 flex align-items-center gap-2">
+          <i class="pi pi-database text-primary"></i>
+          Gestion des Datasets
+        </h2>
+        <p class="text-500 mt-1 mb-0">Cataloguer les jeux de données utilisés dans les expérimentations</p>
+      </div>
+      <p-button
+        label="Nouveau Dataset"
+        icon="pi pi-plus"
+        (onClick)="openNewDialog()"
+        styleClass="p-button-success">
+      </p-button>
+    </div>
+  </ng-template>
+
+  <p-table
+    #dt
+    [value]="datasets"
+    [loading]="loading"
+    [paginator]="true"
+    [rows]="10"
+    [rowsPerPageOptions]="[5, 10, 20, 50]"
+    [globalFilterFields]="['nom', 'description', 'source', 'format']"
+    responsiveLayout="scroll"
+    styleClass="p-datatable-striped p-datatable-gridlines"
+    currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} datasets"
+    [showCurrentPageReport]="true">
+
+    <ng-template pTemplate="caption">
+      <div class="flex justify-content-between align-items-center">
+        <span class="text-lg font-semibold">Liste des datasets ({{ datasets.length }})</span>
+        <span class="p-input-icon-left">
+          <i class="pi pi-search"></i>
+          <input
+            pInputText
+            type="text"
+            placeholder="Recherche globale..."
+            (input)="dt.filterGlobal($any($event.target).value, 'contains')"
+            class="w-20rem" />
+        </span>
+      </div>
+    </ng-template>
+
+    <ng-template pTemplate="header">
+      <tr>
+        <th pSortableColumn="id" style="width: 5rem">
+          ID <p-sortIcon field="id"></p-sortIcon>
+        </th>
+        <th pSortableColumn="nom">
+          Nom <p-sortIcon field="nom"></p-sortIcon>
+        </th>
+        <th>Description</th>
+        <th pSortableColumn="format" style="width: 8rem">
+          Format <p-sortIcon field="format"></p-sortIcon>
+        </th>
+        <th pSortableColumn="nombreObservations" style="width: 10rem">
+          Observations <p-sortIcon field="nombreObservations"></p-sortIcon>
+        </th>
+        <th pSortableColumn="dateAjout" style="width: 12rem">
+          Date d'ajout <p-sortIcon field="dateAjout"></p-sortIcon>
+        </th>
+        <th style="width: 8rem">Expés</th>
+        <th style="width: 10rem">Actions</th>
+      </tr>
+      <tr>
+        <th></th>
+        <th>
+          <input pInputText type="text" (input)="dt.filter($any($event.target).value, 'nom', 'contains')" placeholder="Filtrer..." class="p-column-filter w-full">
+        </th>
+        <th>
+          <input pInputText type="text" (input)="dt.filter($any($event.target).value, 'description', 'contains')" placeholder="Filtrer..." class="p-column-filter w-full">
+        </th>
+        <th>
+          <input pInputText type="text" (input)="dt.filter($any($event.target).value, 'format', 'contains')" placeholder="Filtrer..." class="p-column-filter w-full">
+        </th>
+        <th></th>
+        <th></th>
+        <th></th>
+        <th></th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-dataset>
+      <tr>
+        <td><span class="font-semibold">{{ dataset.id }}</span></td>
+        <td><span class="font-medium">{{ dataset.nom }}</span></td>
+        <td>
+          <span class="text-500" [pTooltip]="dataset.description" tooltipPosition="top">
+            {{ dataset.description ? (dataset.description | slice:0:60) + (dataset.description.length > 60 ? '...' : '') : '—' }}
+          </span>
+        </td>
+        <td>
+          <p-tag [value]="dataset.format" severity="info"></p-tag>
+        </td>
+        <td>{{ dataset.nombreObservations !== null ? (dataset.nombreObservations | number) : '—' }}</td>
+        <td>{{ dataset.dateAjout | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td>
+          <p-tag [value]="dataset.nombreExperimentations || 0" severity="success"></p-tag>
+        </td>
+        <td>
+          <div class="flex gap-2">
+            <button
+              pButton
+              pRipple
+              icon="pi pi-pencil"
+              class="p-button-rounded p-button-text p-button-info"
+              pTooltip="Modifier"
+              (click)="openEditDialog(dataset)">
+            </button>
+            <button
+              pButton
+              pRipple
+              icon="pi pi-trash"
+              class="p-button-rounded p-button-text p-button-danger"
+              pTooltip="Supprimer"
+              (click)="confirmDelete(dataset)">
+            </button>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="8" class="text-center p-4">
+          <div class="flex flex-column align-items-center gap-2">
+            <i class="pi pi-inbox text-4xl text-400"></i>
+            <span class="text-500">Aucun dataset trouvé</span>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-card>
+
+<!-- Dialog Création / Édition -->
+<p-dialog
+  [(visible)]="dialogVisible"
+  [header]="isEditMode ? 'Modifier le Dataset' : 'Nouveau Dataset'"
+  [modal]="true"
+  [style]="{ width: '600px' }"
+  [draggable]="false"
+  [resizable]="false"
+  (onHide)="hideDialog()">
+
+  <form [formGroup]="datasetForm" class="flex flex-column gap-3 pt-3">
+
+    <div class="field">
+      <label for="nom" class="font-semibold block mb-2">
+        Nom <span class="text-red-500">*</span>
+      </label>
+      <input
+        id="nom"
+        pInputText
+        formControlName="nom"
+        class="w-full"
+        [class.ng-invalid]="isFieldInvalid('nom')"
+        [class.ng-dirty]="isFieldInvalid('nom')"
+        placeholder="Ex: MNIST">
+      <small class="p-error block mt-1" *ngIf="isFieldInvalid('nom')">
+        {{ getFieldError('nom') }}
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="description" class="font-semibold block mb-2">Description</label>
+      <textarea
+        id="description"
+        pInputTextarea
+        formControlName="description"
+        rows="3"
+        class="w-full"
+        placeholder="Description détaillée...">
+      </textarea>
+      <small class="p-error block mt-1" *ngIf="isFieldInvalid('description')">
+        {{ getFieldError('description') }}
+      </small>
+    </div>
+
+    <div class="field">
+      <label for="source" class="font-semibold block mb-2">Source</label>
+      <input
+        id="source"
+        pInputText
+        formControlName="source"
+        class="w-full"
+        placeholder="URL ou origine du dataset">
+    </div>
+
+    <div class="grid">
+      <div class="col-6">
+        <label for="nombreObservations" class="font-semibold block mb-2">Nb d'observations</label>
+        <p-inputNumber
+          id="nombreObservations"
+          formControlName="nombreObservations"
+          [min]="0"
+          styleClass="w-full"
+          [showButtons]="true"
+          placeholder="Ex: 70000">
+        </p-inputNumber>
+        <small class="p-error block mt-1" *ngIf="isFieldInvalid('nombreObservations')">
+          {{ getFieldError('nombreObservations') }}
+        </small>
+      </div>
+
+      <div class="col-6">
+        <label for="format" class="font-semibold block mb-2">
+          Format <span class="text-red-500">*</span>
+        </label>
+        <p-dropdown
+          id="format"
+          formControlName="format"
+          [options]="formatOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Sélectionner un format"
+          [showClear]="true"
+          styleClass="w-full">
+        </p-dropdown>
+        <small class="p-error block mt-1" *ngIf="isFieldInvalid('format')">
+          {{ getFieldError('format') }}
+        </small>
+      </div>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      label="Annuler"
+      icon="pi pi-times"
+      class="p-button-text"
+      (click)="hideDialog()">
+    </button>
+    <button
+      pButton
+      [label]="isEditMode ? 'Modifier' : 'Créer'"
+      icon="pi pi-check"
+      class="p-button-success"
+      (click)="saveDataset()">
+    </button>
+  </ng-template>
+</p-dialog>

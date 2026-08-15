@@ -1,0 +1,24 @@
+:host {
+  display: block;
+}
+
+::ng-deep {
+  .p-datatable .p-datatable-tbody > tr > td {
+    vertical-align: middle;
+  }
+
+  .p-column-filter {
+    font-size: 0.875rem;
+    padding: 0.4rem 0.5rem;
+  }
+
+  .p-datatable .p-datatable-thead > tr > th {
+    background: var(--surface-100);
+    font-weight: 600;
+  }
+
+  .p-tag {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+  }
+}

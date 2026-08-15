@@ -1,0 +1,22 @@
+/* Global styles */
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.text-primary {
+  color: var(--primary-color);
+}
+
+.p-datatable .p-datatable-header {
+  background: transparent;
+}
+
+/* Responsive */
+@media screen and (max-width: 768px) {
+  .p-toolbar {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}

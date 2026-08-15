@@ -1,0 +1,191 @@
+<div class="dashboard">
+
+  <div class="mb-4">
+    <h1 class="text-3xl font-bold m-0 flex align-items-center gap-2">
+      <i class="pi pi-home text-primary"></i>
+      Tableau de bord
+    </h1>
+    <p class="text-500 mt-1">Vue d'ensemble de la plateforme de gestion ML</p>
+  </div>
+
+  <!-- Cartes de statistiques -->
+  <div class="grid mb-4">
+    <div class="col-12 md:col-6 lg:col-3">
+      <div class="stat-card stat-blue">
+        <div class="flex justify-content-between align-items-start">
+          <div>
+            <div class="stat-label">Datasets</div>
+            <div class="stat-value">{{ nbDatasets }}</div>
+            <div class="stat-detail">
+              <i class="pi pi-chart-bar"></i>
+              {{ totalObservations | number }} observations totales
+            </div>
+          </div>
+          <div class="stat-icon">
+            <i class="pi pi-database"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 md:col-6 lg:col-3">
+      <div class="stat-card stat-purple">
+        <div class="flex justify-content-between align-items-start">
+          <div>
+            <div class="stat-label">Modèles ML</div>
+            <div class="stat-value">{{ nbModeles }}</div>
+            <div class="stat-detail">
+              <i class="pi pi-cog"></i>
+              {{ typesModeles.length }} type(s) différent(s)
+            </div>
+          </div>
+          <div class="stat-icon">
+            <i class="pi pi-cog"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 md:col-6 lg:col-3">
+      <div class="stat-card stat-orange">
+        <div class="flex justify-content-between align-items-start">
+          <div>
+            <div class="stat-label">Expérimentations</div>
+            <div class="stat-value">{{ nbExperimentations }}</div>
+            <div class="stat-detail">
+              <i class="pi pi-chart-line"></i>
+              entraînements réalisés
+            </div>
+          </div>
+          <div class="stat-icon">
+            <i class="pi pi-chart-line"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 md:col-6 lg:col-3">
+      <div class="stat-card stat-green">
+        <div class="flex justify-content-between align-items-start">
+          <div>
+            <div class="stat-label">Meilleure Accuracy</div>
+            <div class="stat-value">{{ (meilleureAccuracy * 100 | number:'1.1-1') }}%</div>
+            <div class="stat-detail" *ngIf="meilleureExperimentation">
+              <i class="pi pi-star-fill"></i>
+              {{ meilleureExperimentation.modeleNom }}
+            </div>
+            <div class="stat-detail" *ngIf="!meilleureExperimentation">
+              <i class="pi pi-info-circle"></i>
+              Aucune donnée
+            </div>
+          </div>
+          <div class="stat-icon">
+            <i class="pi pi-trophy"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- Récentes expérimentations -->
+    <div class="col-12 lg:col-8">
+      <p-card header="🔬 Expérimentations récentes">
+        <div *ngIf="recentExperimentations.length === 0" class="text-center p-4">
+          <i class="pi pi-inbox text-4xl text-400 block mb-2"></i>
+          <span class="text-500">Aucune expérimentation enregistrée</span>
+        </div>
+
+        <div *ngFor="let exp of recentExperimentations" class="exp-item">
+          <div class="flex justify-content-between align-items-center">
+            <div class="flex align-items-center gap-3">
+              <div class="exp-badge">#{{ exp.id }}</div>
+              <div>
+                <div class="font-semibold">
+                  <i class="pi pi-database text-500 mr-1"></i>{{ exp.datasetNom }}
+                  <i class="pi pi-arrow-right mx-2 text-400"></i>
+                  <i class="pi pi-cog text-500 mr-1"></i>{{ exp.modeleNom }}
+                </div>
+                <small class="text-500">
+                  <i class="pi pi-calendar mr-1"></i>
+                  {{ exp.dateExecution | date:'dd/MM/yyyy HH:mm' }}
+                </small>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <p-tag
+                [value]="'Acc: ' + (exp.accuracy * 100 | number:'1.1-1') + '%'"
+                [severity]="getMetricSeverity(exp.accuracy)">
+              </p-tag>
+              <p-tag
+                [value]="'F1: ' + (exp.f1Score * 100 | number:'1.1-1') + '%'"
+                [severity]="getMetricSeverity(exp.f1Score)">
+              </p-tag>
+            </div>
+          </div>
+        </div>
+      </p-card>
+    </div>
+
+    <!-- Répartition par type -->
+    <div class="col-12 lg:col-4">
+      <p-card header="📊 Modèles par type">
+        <div *ngIf="typesModeles.length === 0" class="text-center p-4">
+          <i class="pi pi-inbox text-4xl text-400 block mb-2"></i>
+          <span class="text-500">Aucun modèle enregistré</span>
+        </div>
+
+        <div *ngFor="let item of typesModeles" class="type-item">
+          <div class="flex justify-content-between align-items-center mb-1">
+            <span class="font-medium">{{ getTypeLabel(item.type) }}</span>
+            <p-tag [value]="item.count.toString()" [severity]="getTypeSeverity(item.type)"></p-tag>
+          </div>
+          <p-progressBar
+            [value]="(item.count / nbModeles) * 100"
+            [showValue]="false"
+            [style]="{ height: '6px' }">
+          </p-progressBar>
+        </div>
+      </p-card>
+    </div>
+  </div>
+
+  <!-- Accès rapides -->
+  <div class="mt-4">
+    <p-card header="⚡ Accès rapides">
+      <div class="grid">
+        <div class="col-12 md:col-4">
+          <a routerLink="/datasets" class="quick-link">
+            <i class="pi pi-database quick-icon" style="color: #3b82f6"></i>
+            <div>
+              <div class="font-bold">Gérer les Datasets</div>
+              <small class="text-500">Ajouter, modifier, supprimer</small>
+            </div>
+            <i class="pi pi-chevron-right ml-auto text-400"></i>
+          </a>
+        </div>
+        <div class="col-12 md:col-4">
+          <a routerLink="/modeles" class="quick-link">
+            <i class="pi pi-cog quick-icon" style="color: #a855f7"></i>
+            <div>
+              <div class="font-bold">Gérer les Modèles ML</div>
+              <small class="text-500">Catalogue des algorithmes</small>
+            </div>
+            <i class="pi pi-chevron-right ml-auto text-400"></i>
+          </a>
+        </div>
+        <div class="col-12 md:col-4">
+          <a routerLink="/experimentations" class="quick-link">
+            <i class="pi pi-chart-line quick-icon" style="color: #f59e0b"></i>
+            <div>
+              <div class="font-bold">Gérer les Expérimentations</div>
+              <small class="text-500">Résultats et métriques</small>
+            </div>
+            <i class="pi pi-chevron-right ml-auto text-400"></i>
+          </a>
+        </div>
+      </div>
+    </p-card>
+  </div>
+</div>
