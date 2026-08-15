@@ -167,7 +167,7 @@ Avant l'installation, assurez-vous d'avoir :
 ### 1. Cloner le projet
 
 \`\`\`bash
-git clone https://github.com/TON_USERNAME/DevoirWeb.git
+git clone https://github.com/Koumbia-pro/DevoirWeb
 cd DevoirWeb
 \`\`\`
 
@@ -372,20 +372,8 @@ DevoirWeb/
 
 ---
 
-## 🎯 Barème d'évaluation
-
-| Critère | Pondération | État |
-|---------|-------------|------|
-| API Spring Boot (CRUD, JPA, validation, gestion d'erreurs, Swagger) | 35 % | ✅ |
-| Interface Angular / PrimeNG (tableaux, formulaires, dialogues) | 35 % | ✅ |
-| Qualité et organisation du code (architecture, nommage, commits) | 15 % | ✅ |
-| Rapport et documentation (README, clarté, démo) | 15 % | ✅ |
-
----
-
 ## 👨‍🎓 Auteurs
-
-Projet réalisé dans le cadre du **Master Intelligence Artificielle**  
+**MAHAMAT Hassan Oumar** et **COMPAORE Alexis Awossonoyi**
 Année universitaire **2026/2027**
 
 ---
